@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اتاق کلاس آنلاین</title>
+    <style>
+        body { background: #0f172a; color: #f8fafc; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; margin: 0; user-select: none; }
+        header { background: #1e293b; padding: 12px; font-size: 16px; font-weight: bold; border-bottom: 2px solid #334155; display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; }
+        
+        .toolbar { display: flex; justify-content: center; gap: 8px; background: #1e293b; padding: 10px; border-bottom: 1px solid #334155; flex-wrap: wrap; }
+        .btn { background: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        .btn-danger { background: #ef4444; }
+        .btn-success { background: #10b981; }
+        .btn-warning { background: #f59e0b; color: #000; }
+        .btn-purple { background: #8b5cf6; }
+        .btn-sm { padding: 3px 6px; font-size: 11px; margin-left: 2px; }
+
+        .board-tools { display: none; background: #334155; padding: 8px; justify-content: center; gap: 10px; align-items: center; border-bottom: 1px solid #475569; }
+        .main-content { display: flex; flex: 1; padding: 15px; gap: 15px; overflow: hidden; }
+        
+        .video-box { flex: 3; background: #000; border-radius: 10px; display: flex; justify-content: center; align-items: center; position: relative; border: 1px solid #334155; }
+        
+        video { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; display: none; }
+        #remote-stream-img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; display: none; }
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 10px; display: none; background: #ffffff; cursor: not-allowed; }
+        canvas.active-paint { cursor: crosshair; }
+
+        .content-fullscreen-btn { position: absolute; top: 10px; right: 10px; z-index: 100; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+
+        .sidebar { flex: 1; display: flex; flex-direction: column; max-width: 340px; gap: 15px; }
+        .chat-box, .poll-box, .user-list-box { background: #1e293b; border-radius: 10px; padding: 15px; display: flex; flex-direction: column; }
+        .chat-box { flex: 2; }
+        .poll-box { flex: 1; min-height: 110px; justify-content: center; border: 1px solid #475569; }
+        .user-list-box { flex: 1.5; min-height: 160px; border: 1px solid #10b981; display: none; }
+        
+        .chat-messages { flex: 1; border: 1px solid #334155; border-radius: 5px; margin-bottom: 10px; padding: 10px; background: #0f172a; overflow-y: auto; font-size: 14px; height: 100px; }
+        .ulist-content { flex: 1; overflow-y: auto; background: #0f172a; border-radius: 5px; padding: 6px; font-size: 12px; }
+        .u-item { display: flex; flex-direction: column; padding: 8px; border-bottom: 1px solid #334155; color: #cbd5e1; gap: 5px; position: relative; }
+        .u-header { display: flex; justify-content: space-between; align-items: center; }
+        .u-controls { display: flex; gap: 3px; margin-top: 3px; flex-wrap: wrap; }
+        
+        .dot-menu-btn { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px; font-weight: bold; padding: 0 5px; }
+        .dropdown-menu { display: none; position: absolute; left: 10px; top: 30px; background: #334155; border: 1px solid #475569; border-radius: 5px; z-index: 10; min-width: 110px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.5); }
+        .dropdown-menu button { background: none; border: none; color: white; width: 100%; text-align: right; padding: 8px 12px; cursor: pointer; font-size: 12px; }
+
+        .msg { margin-bottom: 8px; padding: 5px; border-radius: 4px; background: #1e293b; }
+        .msg-private { background: #581c87; border-left: 3px solid #a855f7; }
+        .chat-input-area { display: flex; gap: 5px; }
+        .chat-input-area input { flex: 1; padding: 10px; border: none; border-radius: 5px; background: #334155; color: white; }
+
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e293b; padding: 25px; border-radius: 12px; border: 2px solid #3b82f6; z-index: 1000; width: 90%; max-width: 400px; text-align: center; }
+        .modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index: 999; }
+        
+        .vol-bar-container { width: 100%; background: #475569; height: 15px; border-radius: 10px; margin-top: 10px; overflow: hidden; }
+        .vol-bar { background: #10b981; height: 100%; width: 0%; transition: width 0.1s ease; }
+        .poll-option-btn { background: #334155; color: white; border: 1px solid #475569; padding: 8px; margin: 5px 0; width: 100%; text-align: right; border-radius: 5px; cursor: pointer; position: relative; overflow: hidden; }
+        .poll-progress { position: absolute; top:0; right:0; bottom:0; background: rgba(59, 130, 246, 0.3); width: 0%; z-index: 1; }
+        .poll-text { position: relative; z-index: 2; display: flex; justify-content: space-between; width: 100%; }
+        #user-badge { background: #334155; padding: 5px 12px; border-radius: 20px; font-size: 13px; color: #3b82f6; }
+    </style>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+    <header>
+        <div><span id="user-badge">نام کاربر</span></div>
+        <div style="display: flex; gap: 5px;">
+            <button class="btn btn-purple" id="btn-test-mic">🎤 تست صدا</button>
+            <button class="btn btn-purple" id="btn-test-cam">📷 تست تصویر</button>
+            <button class="btn btn-warning" id="btn-raise-hand" style="display: none;">🖐️ اجازه (دست بالا)</button>
+        </div>
+    </header>
+
+    <div class="toolbar" id="main-toolbar">
+        <button class="btn" id="btn-camera" style="display:none;">📸 شروع دوربین</button>
+        <button class="btn btn-danger" id="btn-stop-camera" style="display:none;">🛑 قطع دوربین</button>
+        
+        <button class="btn btn-purple" id="btn-mic" style="display:none;">🎤 باز کردن صدا</button>
+        <button class="btn btn-danger" id="btn-stop-mic" style="display:none;">🛑 قطع صدا</button>
+
+        <button class="btn" id="btn-screen" style="display:none;">🖥️ اشتراک صفحه</button>
+        <button class="btn btn-danger" id="btn-stop-screen" style="display:none;">🛑 قطع اشتراک</button>
+        <button class="btn btn-success" id="btn-board" style="display:none;">🎨 باز کردن تخته</button>
+        <button class="btn btn-danger" id="btn-close-board" style="display:none;">❌ بستن تخته</button>
+        <button class="btn btn-purple" id="btn-open-poll-creator" style="display:none;">📊 ایجاد نظرسنجی</button>
+    </div>
+
+    <div class="board-tools" id="board-menu">
+        <label>رنگ:</label> <input type="color" id="pen-color" value="#000000">
+        <label>ضخامت:</label> <input type="range" id="pen-size" min="2" max="20" value="4" style="width:70px;">
+        <button class="btn btn-warning" id="btn-eraser">🧽 پاک‌کن</button>
+        <button class="btn" id="btn-pen" style="display:none; background:#10b981;">✏️ قلم</button>
+        <label>پس‌زمینه:</label> <input type="color" id="bg-color" value="#ffffff">
+        <button class="btn btn-danger" id="btn-clear-all" style="display:none;">🧹 پاک کردن کل تخته</button>
+    </div>
+
+    <div class="main-content">
+        <div class="video-box" id="media-container">
+            <button class="content-fullscreen-btn" id="btn-content-fullscreen">🖥️ بزرگنمایی محتوا</button>
+            <span id="placeholder-text" style="color: #64748b;">در حال حاضر محتوایی به اشتراک گذاشته نشده است.</span>
+            
+            <video id="local-video" autoplay playsinline muted></video>
+            <img id="remote-stream-img" alt="live stream">
+            
+            <canvas id="paint-board"></canvas>
+        </div>
+
+        <div class="sidebar">
+            <div class="user-list-box" id="teacher-user-panel">
+                <h4 style="margin:0 0 5px 0; color:#10b981; font-size:13px;">👥 مانیتورینگ اعضای کلاس</h4>
+                <div class="ulist-content" id="live-users-list"></div>
+            </div>
+
+            <div class="poll-box" id="poll-area">
+                <div style="text-align:center; color:#94a3b8; font-size:12px;" id="no-poll-text">نظرسنجی فعالی وجود ندارد.</div>
+                <div id="active-poll-container" style="display:none;">
+                    <h4 id="poll-question-text" style="margin:0 0 8px 0; color:#3b82f6;">سوال؟</h4>
+                    <div id="poll-options-list"></div>
+                    <button class="btn btn-danger" id="btn-close-current-poll" style="display:none; margin-top:10px; width:100%;">❌ پایان نظرسنجی</button>
+                </div>
+            </div>
+
+            <div class="chat-box">
+                <div class="chat-messages" id="chat-messages"></div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="گفتگو کنید...">
+                    <button class="btn" id="btn-send">ارسال</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay"></div>
+    
+    <div class="modal" id="permission-request-modal">
+        <h3 id="perm-modal-title" style="color: #f59e0b;">🚨 درخواست دسترسی</h3>
+        <p id="perm-modal-body">مدرس می‌خواهد به شما دسترسی بدهد.</p>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-success" id="btn-accept-perm" style="flex:1;">بله، قبول می‌کنم</button>
+            <button class="btn btn-danger" id="btn-reject-perm" style="flex:1;">خیر</button>
+        </div>
+    </div>
+
+    <div class="modal" id="audio-activation-modal">
+        <h3 style="color: #10b981;">🔊 صدای معلم باز شد</h3>
+        <p>برای دریافت و شنیدن صدای زنده معلم، روی دکمه زیر کلیک کنید.</p>
+        <button class="btn btn-success" id="btn-activate-audio-context" style="width:100%; margin-top:15px; padding:10px;">🔈 شنیدن صدا</button>
+    </div>
+
+    <div class="modal" id="private-chat-modal">
+        <h3 style="color: #a855f7;">💬 ارسال پیام خصوصی (نجوا)</h3>
+        <p id="p-chat-target-name" style="font-weight:bold;"></p>
+        <input type="text" id="p-chat-text" placeholder="متن پیام خصوصی..." style="width:100%; padding:10px; background:#334155; color:white; border:none; border-radius:5px; margin-top:10px;">
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-success" id="btn-send-private" style="flex:1;">✉️ ارسال</button>
+            <button class="btn btn-danger" id="btn-close-private" style="flex:1;">بستن</button>
+        </div>
+    </div>
+
+    <div class="modal" id="mic-modal">
+        <h3>🎤 تست میکروفون با اکو کنترل شده</h3>
+        <p style="font-size:12px; color:#cbd5e1;">صدای شما فقط یک بار با یک ثانیه فاصله شبیه‌سازی شده برمی‌گردد تا سوت نکشد.</p>
+        <div class="vol-bar-container"><div class="vol-bar" id="volume-indicator"></div></div>
+        <button class="btn btn-danger" id="btn-close-mic" style="margin-top:20px; width:100%;">بستن و قطع تست</button>
+    </div>
+
+    <div class="modal" id="cam-modal">
+        <h3>📷 تست تصویر دوربین</h3>
+        <div style="margin: 15px 0; height: 150px; background:#000; border-radius:5px; display:flex; justify-content:center; align-items:center;">
+            <canvas id="test-cam-canvas" style="display:block; width:100%; height:100%; object-fit:contain; background:#000;"></canvas>
+        </div>
+        <button class="btn btn-danger" id="btn-close-cam">بستن تست دوربین</button>
+    </div>
+
+    <div class="modal" id="poll-creator-modal">
+        <h3>📊 ایجاد نظرسنجی</h3>
+        <input type="text" id="poll-q" placeholder="سوال...">
+        <input type="text" id="poll-o1" placeholder="گزینه ۱">
+        <input type="text" id="poll-o2" placeholder="گزینه ۲">
+        <button class="btn btn-success" id="btn-submit-new-poll" style="margin-top:10px; width:100%;">🚀 انتشار</button>
+        <button class="btn btn-danger" id="btn-cancel-poll" style="margin-top:5px; width:100%;">انصراف</button>
+    </div>
+
+    <canvas id="hidden-stream-canvas" style="display:none;"></canvas>
+
+    <script>
+        const socket = io();
+        let localStream = null, audioStream = null, testStream = null;
+        let testInterval = null, streamInterval = null, audioCtx = null, audioProcessor = null;
+        let remoteAudioCtx = null, testAudioCtx = null;
+        let isEraser = false, handIsUp = false;
+        let myPermissions = { board: false, mic: false, camera: false };
+        let currentPendingPermType = null;
+        let privateChatTargetId = null, privateChatTargetName = "";
+        
+        const virtualCanvas = document.createElement('canvas');
+        const vCtx = virtualCanvas.getContext('2d');
+
+        const userRole = localStorage.getItem('userRole') || 'student';
+        const userName = localStorage.getItem('userName') || 'کاربر';
+        const isTeacherRole = (userRole === 'teacher');
+
+        document.getElementById('user-badge').innerText = `${userName} (${isTeacherRole ? 'مدرس' : 'دانش‌آموز'})`;
+        socket.emit('joinRoom', { name: userName, role: userRole });
+
+        if (isTeacherRole) {
+            document.getElementById('teacher-user-panel').style.display = 'flex';
+            document.getElementById('btn-camera').style.display = 'inline-block';
+            document.getElementById('btn-mic').style.display = 'inline-block';
+            document.getElementById('btn-screen').style.display = 'inline-block';
+            document.getElementById('btn-board').style.display = 'inline-block';
+            document.getElementById('btn-open-poll-creator').style.display = 'inline-block';
+            document.getElementById('btn-clear-all').style.display = 'inline-block';
+        } else {
+            document.getElementById('btn-raise-hand').style.display = 'inline-block';
+        }
+
+        const video = document.getElementById('local-video');
+        const remoteImg = document.getElementById('remote-stream-img');
+        const canvas = document.getElementById('paint-board');
+        const ctx = canvas.getContext('2d');
+        const placeholder = document.getElementById('placeholder-text');
+        const boardMenu = document.getElementById('board-menu');
+        const overlay = document.getElementById('modal-overlay');
+
+        function resizeCanvas() {
+            if (canvas.style.display === 'none') return;
+            virtualCanvas.width = canvas.width; virtualCanvas.height = canvas.height;
+            vCtx.drawImage(canvas, 0, 0);
+            const oldWidth = canvas.width; const oldHeight = canvas.height;
+            canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight;
+            ctx.drawImage(virtualCanvas, 0, 0, oldWidth, oldHeight, 0, 0, canvas.width, canvas.height);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function applyState(state) {
+            video.style.display = 'none'; remoteImg.style.display = 'none'; canvas.style.display = 'none'; boardMenu.style.display = 'none'; placeholder.style.display = 'none';
+            if (state.type === 'placeholder') { placeholder.style.display = 'block'; }
+            else if (state.type === 'camera' || state.type === 'screen') { if(localStream) { video.style.display = 'block'; } else { remoteImg.style.display = 'block'; } }
+            else if (state.type === 'board') { canvas.style.display = 'block'; if(myPermissions.board) boardMenu.style.display = 'flex'; resizeCanvas(); }
+        }
+        socket.on('changeClassState', (state) => { applyState(state); });
+
+        socket.on('receiveFrame', (frameData) => {
+            if (remoteImg.style.display === 'block' || document.getElementById('media-container').style.display !== 'none') {
+                remoteImg.src = frameData;
+                if (remoteImg.style.display !== 'block' && video.style.display !== 'block' && canvas.style.display !== 'none') {
+                    remoteImg.style.display = 'block'; placeholder.style.display = 'none';
+                }
+            }
+        });
+
+        // دریافت مستقیم داده‌های صوتی بدون تداخل فیدبک
+        socket.on('receiveAudio', (data) => {
+            if (data.senderId === socket.id) return;
+
+            if (!remoteAudioCtx) remoteAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (remoteAudioCtx.state === 'suspended') return; 
+
+            const audioBuffer = remoteAudioCtx.createBuffer(1, data.buffer.length, 44100);
+            audioBuffer.getChannelData(0).set(data.buffer);
+            const source = remoteAudioCtx.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(remoteAudioCtx.destination);
+            source.start();
+        });
+
+        // رفع مشکل مسدود بودن صدای اتوماتیک معلم توسط مرورگر کلاینت
+        socket.on('notifyTeacherMic', () => {
+            if (!isTeacherRole) {
+                if(!remoteAudioCtx) remoteAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (remoteAudioCtx.state === 'suspended') {
+                    overlay.style.display = 'block';
+                    document.getElementById('audio-activation-modal').style.display = 'block';
+                }
+            }
+        });
+
+        document.getElementById('btn-activate-audio-context').addEventListener('click', () => {
+            if(remoteAudioCtx) {
+                remoteAudioCtx.resume().then(() => {
+                    overlay.style.display = 'none';
+                    document.getElementById('audio-activation-modal').style.display = 'none';
+                });
+            }
+        });
+
+        socket.on('askForPermission', (data) => {
+            currentPendingPermType = data.type;
+            let label = '';
+            if (data.type === 'board') label = 'دسترسی به تخته کلاس';
+            if (data.type === 'mic') label = 'باز کردن صدا (میکروفون)';
+            if (data.type === 'camera') label = 'باز کردن تصویر (دوربین)';
+            
+            document.getElementById('perm-modal-body').innerText = `مدرس [${data.teacherName}] مایل است به شما «${label}» بدهد. آیا قبول می‌کنید؟`;
+            overlay.style.display = 'block'; document.getElementById('permission-request-modal').style.display = 'block';
+        });
+
+        document.getElementById('btn-accept-perm').addEventListener('click', () => {
+            socket.emit('studentPermissionResponse', { type: currentPendingPermType, accepted: true });
+            closePermModal();
+        });
+        document.getElementById('btn-reject-perm').addEventListener('click', () => {
+            socket.emit('studentPermissionResponse', { type: currentPendingPermType, accepted: false });
+            closePermModal();
+        });
+        function closePermModal() { overlay.style.display = 'none'; document.getElementById('permission-request-modal').style.display = 'none'; }
+
+        socket.on('permissionRevokedAlert', (data) => {
+            if(data.type === 'mic') { stopMicStreaming(); alert('دسترسی صدای شما قطع شد.'); }
+            if(data.type === 'camera') { stopCameraStreaming(); alert('دسترسی تصویر شما قطع شد.'); }
+        });
+
+        socket.on('updateMyPermissions', (perms) => {
+            myPermissions = perms;
+            if (!isTeacherRole) {
+                document.getElementById('main-toolbar').style.display = (perms.mic || perms.camera || perms.board) ? 'flex' : 'none';
+                document.getElementById('btn-camera').style.display = perms.camera ? 'inline-block' : 'none';
+                document.getElementById('btn-mic').style.display = perms.mic ? 'inline-block' : 'none';
+                document.getElementById('btn-board').style.display = perms.board ? 'inline-block' : 'none';
+                
+                if (perms.board) {
+                    canvas.classList.add('active-paint'); canvas.style.cursor = 'crosshair';
+                    if(canvas.style.display === 'block') boardMenu.style.display = 'flex';
+                } else {
+                    canvas.classList.remove('active-paint'); canvas.style.cursor = 'not-allowed'; boardMenu.style.display = 'none';
+                }
+            }
+        });
+
+        socket.on('updateUserList', (userList) => {
+            if (!isTeacherRole) return;
+            const container = document.getElementById('live-users-list');
+            container.innerHTML = '';
+            userList.forEach(u => {
+                if(u.id === socket.id) return;
+                
+                const div = document.createElement('div');
+                div.className = 'u-item';
+                div.id = `user-item-${u.id}`;
+                
+                let boardBtn = u.permissions.board ? `<button class="btn btn-sm btn-danger" onclick="revokeStudentPerm('${u.id}', 'board')">🔒 قطع تخته</button>` : `<button class="btn btn-sm btn-success" onclick="requestStudentPerm('${u.id}', 'board')">🎨 اعطای تخته</button>`;
+                let micBtn = u.permissions.mic ? `<button class="btn btn-sm btn-danger" onclick="revokeStudentPerm('${u.id}', 'mic')">🔒 قطع صدا</button>` : `<button class="btn btn-sm btn-purple" onclick="requestStudentPerm('${u.id}', 'mic')">🎤 اعطای صدا</button>`;
+                let camBtn = u.permissions.camera ? `<button class="btn btn-sm btn-danger" onclick="revokeStudentPerm('${u.id}', 'camera')">🔒 قطع تصویر</button>` : `<button class="btn btn-sm btn-success" onclick="requestStudentPerm('${u.id}', 'camera')">📸 اعطای تصویر</button>`;
+                
+                div.innerHTML = `
+                    <div class="u-header">
+                        <span>👤 <b>${u.name}</b> ${u.handUp ? '<b style="color:#ef4444; font-size:14px; margin-right:5px;">🖐️ دست بالا</b>' : ''}</span>
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <span style="color:#a855f7; font-size:11px;">${u.timeString}</span>
+                            <button class="dot-menu-btn" onclick="toggleDropdown('${u.id}')">⋮</button>
+                            <div class="dropdown-menu" id="drop-${u.id}">
+                                <button onclick="openPrivateChat('${u.id}', '${u.name}')">💬 چت خصوصی</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="u-controls">
+                        ${boardBtn} ${micBtn} ${camBtn}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        });
+
+        window.toggleDropdown = function(id) {
+            const menu = document.getElementById(`drop-${id}`);
+            const allMenus = document.querySelectorAll('.dropdown-menu');
+            allMenus.forEach(m => { if(m !== menu) m.style.display = 'none'; });
+            menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+        };
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.classList.contains('dot-menu-btn')) {
+                document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
+            }
+        });
+
+        window.requestStudentPerm = function(targetId, type) { socket.emit('requestPermissionFromStudent', { targetId, type }); };
+        window.revokeStudentPerm = function(targetId, type) { socket.emit('revokePermission', { targetId, type }); };
+
+        window.openPrivateChat = function(id, name) {
+            privateChatTargetId = id; privateChatTargetName = name;
+            document.getElementById('p-chat-target-name').innerText = `به: ${name}`;
+            overlay.style.display = 'block'; document.getElementById('private-chat-modal').style.display = 'block';
+        };
+        document.getElementById('btn-close-private').addEventListener('click', () => { overlay.style.display = 'none'; document.getElementById('private-chat-modal').style.display = 'none'; });
+        document.getElementById('btn-send-private').addEventListener('click', () => {
+            const txt = document.getElementById('p-chat-text').value.trim();
+            if(txt) {
+                socket.emit('privateMessage', { to: privateChatTargetId, toName: privateChatTargetName, message: txt });
+                document.getElementById('p-chat-text').value = '';
+                overlay.style.display = 'none'; document.getElementById('private-chat-modal').style.display = 'none';
+            }
+        });
+        
+        socket.on('receivePrivateMessage', (data) => {
+            const div = document.createElement('div');
+            div.className = 'msg msg-private';
+            div.innerText = `🔒 [خصوصی] ${data.fromName}: ${data.message}`;
+            const chatMessages = document.getElementById('chat-messages');
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        });
+
+        // سیستم استریم نهایی صدا با پردازش فیلتر
+        document.getElementById('btn-mic').addEventListener('click', async () => {
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } 
+                });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaStreamSource(audioStream);
+                audioProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+                
+                source.connect(audioProcessor);
+                audioProcessor.connect(audioCtx.destination);
+                
+                audioProcessor.onaudioprocess = (e) => {
+                    if (!audioStream) return;
+                    const leftChannel = e.inputBuffer.getChannelData(0);
+                    socket.emit('streamAudio', { senderId: socket.id, buffer: Array.from(leftChannel) });
+                };
+                
+                if(isTeacherRole) {
+                    socket.emit('teacherMicOpened');
+                }
+                
+                document.getElementById('btn-mic').style.display = 'none'; document.getElementById('btn-stop-mic').style.display = 'inline-block';
+            } catch(e) { alert('خطا در اتصال به میکروفون'); }
+        });
+
+        function stopMicStreaming() {
+            if(audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
+            if(audioProcessor) { audioProcessor.disconnect(); audioProcessor = null; }
+            if(audioCtx) { audioCtx.close(); audioCtx = null; }
+            document.getElementById('btn-stop-mic').style.display = 'none'; document.getElementById('btn-mic').style.display = 'inline-block';
+        }
+        document.getElementById('btn-stop-mic').addEventListener('click', stopMicStreaming);
+
+        // تست میکروفون پیشرفته: صدا فقط «یکبار» با یک ثانیه اکوی شبیه‌سازی‌شده (Delay Node) برمی‌گردد تا سوت ممتد نزند
+        document.getElementById('btn-test-mic').addEventListener('click', async () => {
+            overlay.style.display = 'block'; document.getElementById('mic-modal').style.display = 'block';
+            try {
+                testStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                testAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                let mic = testAudioCtx.createMediaStreamSource(testStream);
+                let aly = testAudioCtx.createAnalyser();
+                let node = testAudioCtx.createScriptProcessor(2048, 1, 1);
+                
+                // پیاده‌سازی گره اکوی تکی (Delay Node) برای فیلتر سوت کشیدن ممتد جیغ
+                let delay = testAudioCtx.createDelay();
+                delay.delayTime.value = 0.8; // پس دادن صدا با ۰.۸ ثانیه تاخیر
+                
+                let feedback = testAudioCtx.createGain();
+                feedback.gain.value = 0.0; // فیدبک صفر یعنی چرخه تکرار نشود و فقط یکبار پخش شود!
+                
+                mic.connect(delay);
+                delay.connect(feedback);
+                feedback.connect(delay);
+                delay.connect(testAudioCtx.destination); // فرستادن اکوی تکی به باند خروجی
+                
+                aly.smoothingTimeConstant = 0.8; aly.fftSize = 1024;
+                mic.connect(aly); aly.connect(node); node.connect(testAudioCtx.destination);
+                node.onaudioprocess = () => {
+                    const arr = new Uint8Array(aly.frequencyBinCount); aly.getByteFrequencyData(arr);
+                    let val = 0; for (let i = 0; i < arr.length; i++) { val += arr[i]; }
+                    document.getElementById('volume-indicator').style.width = Math.min((val / arr.length) * 2, 100) + '%';
+                };
+                
+                document.getElementById('btn-close-mic').onclick = () => { 
+                    overlay.style.display = 'none'; document.getElementById('mic-modal').style.display = 'none'; 
+                    if(testStream) testStream.getTracks().forEach(t => t.stop()); 
+                    if(testAudioCtx) testAudioCtx.close(); 
+                };
+            } catch (e) { alert('میکروفون یافت نشد.'); }
+        });
+
+        // فیکس دکمه بستن تست دوربین به کدهای اصلی
+        document.getElementById('btn-test-cam').addEventListener('click', async () => {
+            overlay.style.display = 'block'; document.getElementById('cam-modal').style.display = 'block';
+            try {
+                const tVideo = document.createElement('video');
+                testStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                tVideo.srcObject = testStream; tVideo.play();
+                const tCanvas = document.getElementById('test-cam-canvas'); const tCtx = tCanvas.getContext('2d');
+                testInterval = setInterval(() => { if(testStream && tVideo.readyState === tVideo.HAVE_ENOUGH_DATA) { tCanvas.width = tVideo.videoWidth; tCanvas.height = tVideo.videoHeight; tCtx.drawImage(tVideo, 0, 0, tCanvas.width, tCanvas.height); } }, 40);
+            } catch (e) { alert('دوربین در دسترس نیست.'); }
+        });
+        
+        document.getElementById('btn-close-cam').addEventListener('click', () => { 
+            overlay.style.display = 'none'; document.getElementById('cam-modal').style.display = 'none'; 
+            clearInterval(testInterval); 
+            if(testStream) { testStream.getTracks().forEach(track => track.stop()); testStream = null; } 
+        });
+
+        document.getElementById('btn-camera').addEventListener('click', async () => {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = localStream; video.play();
+                document.getElementById('btn-camera').style.display = 'none'; document.getElementById('btn-stop-camera').style.display = 'inline-block';
+                const state = { type: 'camera' }; applyState(state); socket.emit('updateClassState', state);
+                const hiddenCanvas = document.getElementById('hidden-stream-canvas'); const hCtx = hiddenCanvas.getContext('2d');
+                streamInterval = setInterval(() => { if(video.readyState === video.HAVE_ENOUGH_DATA) { hiddenCanvas.width = 400; hiddenCanvas.height = 300; hCtx.drawImage(video, 0, 0, 400, 300); socket.emit('streamFrame', hiddenCanvas.toDataURL('image/jpeg', 0.4)); } }, 70);
+            } catch (err) { alert("خطا در باز کردن دوربین"); }
+        });
+
+        function stopCameraStreaming() {
+            clearInterval(streamInterval);
+            if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+            video.srcObject = null;
+            document.getElementById('btn-stop-camera').style.display = 'none'; document.getElementById('btn-camera').style.display = 'inline-block';
+            const state = { type: 'placeholder' }; applyState(state); socket.emit('updateClassState', state);
+        }
+        document.getElementById('btn-stop-camera').addEventListener('click', stopCameraStreaming);
+
+        document.getElementById('btn-content-fullscreen').addEventListener('click', () => {
+            const container = document.getElementById('media-container');
+            if (!document.fullscreenElement) { container.requestFullscreen().then(() => { document.getElementById('btn-content-fullscreen').innerText = "❌ خروج از بزرگنمایی"; setTimeout(resizeCanvas, 150); }); } else { document.exitFullscreen(); }
+        });
+        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.getElementById('btn-content-fullscreen').innerText = "🖥️ بزرگنمایی محتوا"; } setTimeout(resizeCanvas, 150); });
+
+        document.getElementById('btn-raise-hand').addEventListener('click', () => {
+            handIsUp = !handIsUp;
+            if(handIsUp) {
+                document.getElementById('btn-raise-hand').innerText = "🖐️ آوردن دست پایین"; document.getElementById('btn-raise-hand').className = "btn btn-danger";
+                socket.emit('raiseHand', { isUp: true });
+            } else {
+                document.getElementById('btn-raise-hand').innerText = "🖐️ اجازه (دست بالا)"; document.getElementById('btn-raise-hand').className = "btn btn-warning";
+                socket.emit('raiseHand', { isUp: false });
+            }
+        });
+
+        document.getElementById('btn-screen').addEventListener('click', async () => {
+            try {
+                localStream = await navigator.mediaDevices.getDisplayMedia({ video: true }); video.srcObject = localStream; video.play();
+                document.getElementById('btn-screen').style.display = 'none'; document.getElementById('btn-stop-screen').style.display = 'inline-block';
+                const state = { type: 'screen' }; applyState(state); socket.emit('updateClassState', state);
+                const hiddenCanvas = document.getElementById('hidden-stream-canvas'); const hCtx = hiddenCanvas.getContext('2d');
+                streamInterval = setInterval(() => { if(video.readyState === video.HAVE_ENOUGH_DATA) { hiddenCanvas.width = 480; hiddenCanvas.height = 360; hCtx.drawImage(video, 0, 0, 480, 360); socket.emit('streamFrame', hiddenCanvas.toDataURL('image/jpeg', 0.4)); } }, 70);
+            } catch (err) {}
+        });
+        document.getElementById('btn-stop-screen').addEventListener('click', stopCameraStreaming);
+
+        document.getElementById('btn-board').addEventListener('click', () => { document.getElementById('btn-board').style.display = 'none'; document.getElementById('btn-close-board').style.display = 'inline-block'; const state = { type: 'board' }; applyState(state); socket.emit('updateClassState', state); });
+        document.getElementById('btn-close-board').addEventListener('click', () => { document.getElementById('btn-close-board').style.display = 'none'; document.getElementById('btn-board').style.display = 'inline-block'; const state = { type: 'placeholder' }; applyState(state); socket.emit('updateClassState', state); });
+
+        document.getElementById('bg-color').addEventListener('input', (e) => { canvas.style.backgroundColor = e.target.value; });
+        document.getElementById('btn-eraser').addEventListener('click', () => { isEraser = true; document.getElementById('btn-eraser').style.display = 'none'; document.getElementById('btn-pen').style.display = 'inline-block'; });
+        document.getElementById('btn-pen').addEventListener('click', () => { isEraser = false; document.getElementById('btn-pen').style.display = 'none'; document.getElementById('btn-eraser').style.display = 'inline-block'; });
+
+        let drawing = false;
+        function getPos(e) { const rect = canvas.getBoundingClientRect(); const clientX = e.touches ? e.touches[0].clientX : e.clientX; const clientY = e.touches ? e.touches[0].clientY : e.clientY; return { x: clientX - rect.left, y: clientY - rect.top }; }
+        canvas.addEventListener('mousedown', (e) => { if(isTeacherRole || myPermissions.board) { drawing = true; draw(e); } }); canvas.addEventListener('mousemove', draw); window.addEventListener('mouseup', () => { drawing = false; ctx.beginPath(); });
+        canvas.addEventListener('touchstart', (e) => { if(isTeacherRole || myPermissions.board) { drawing = true; draw(e); } }); canvas.addEventListener('touchmove', draw); window.addEventListener('touchend', () => { drawing = false; ctx.beginPath(); });
+        function draw(e) { if (!drawing || canvas.style.display === 'none') return; const pos = getPos(e); let color = isEraser ? document.getElementById('bg-color').value : document.getElementById('pen-color').value; let size = document.getElementById('pen-size').value; ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.strokeStyle = color; ctx.lineTo(pos.x, pos.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); socket.emit('draw', { x: pos.x, y: pos.y, color: color, size: size }); }
+        socket.on('draw', (data) => { ctx.lineWidth = data.size; ctx.lineCap = 'round'; ctx.strokeStyle = data.color; ctx.lineTo(data.x, data.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(data.x, data.y); });
+        document.getElementById('btn-clear-all').addEventListener('click', () => { socket.emit('clearCanvas'); }); socket.on('clearCanvas', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); });
+
+        document.getElementById('btn-open-poll-creator').addEventListener('click', () => { overlay.style.display = 'block'; document.getElementById('poll-creator-modal').style.display = 'block'; });
+        document.getElementById('btn-cancel-poll').addEventListener('click', () => { overlay.style.display = 'none'; document.getElementById('poll-creator-modal').style.display = 'none'; });
+        document.getElementById('btn-submit-new-poll').addEventListener('click', () => { const q = document.getElementById('poll-q').value.trim(); const o1 = document.getElementById('poll-o1').value.trim(); const o2 = document.getElementById('poll-o2').value.trim(); if(q && o1 && o2) { socket.emit('createPoll', { question: q, options: [o1, o2] }); overlay.style.display = 'none'; document.getElementById('poll-creator-modal').style.display = 'none'; if(isTeacherRole) document.getElementById('btn-close-current-poll').style.display = 'block'; } });
+        socket.on('newPoll', (poll) => { document.getElementById('no-poll-text').style.display = 'none'; document.getElementById('active-poll-container').style.display = 'block'; document.getElementById('poll-question-text').innerText = poll.question; renderOptions(poll.options, poll.votes); });
+        function renderOptions(options, votes) { const list = document.getElementById('poll-options-list'); list.innerHTML = ''; const totalVotes = votes.reduce((a, b) => a + b, 0); options.forEach((opt, index) => { const percent = totalVotes > 0 ? Math.round((votes[index] / totalVotes) * 100) : 0; const btn = document.createElement('button'); btn.className = 'poll-option-btn'; btn.innerHTML = `<div class="poll-progress" style="width: ${percent}%"></div><div class="poll-text"><span>${opt}</span> <b>${percent}% (${votes[index]})</b></div>`; btn.addEventListener('click', () => { socket.emit('submitVote', index); const allBtns = list.querySelectorAll('.poll-option-btn'); allBtns.forEach(b => b.disabled = true); }); list.appendChild(btn); }); }
+        socket.on('updateVotes', (votes) => { const optionTexts = Array.from(document.querySelectorAll('.poll-option-btn span')).map(el => el.innerText); renderOptions(optionTexts, votes); });
+        if(isTeacherRole) { document.getElementById('btn-close-current-poll').addEventListener('click', () => { socket.emit('closePoll'); document.getElementById('btn-close-current-poll').style.display = 'none'; }); } socket.on('pollClosed', () => { document.getElementById('active-poll-container').style.display = 'none'; document.getElementById('no-poll-text').style.display = 'block'; });
+
+        const chatInput = document.getElementById('chat-input'); const chatMessages = document.getElementById('chat-messages');
+        function sendMessage() { const text = chatInput.value.trim(); if (text) { socket.emit('chatMessage', `${userName}: ${text}`); chatInput.value = ''; } }
+        document.getElementById('btn-send').addEventListener('click', sendMessage); chatInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendMessage(); });
+        socket.on('chatMessage', (msg) => { const div = document.createElement('div'); div.className = 'msg'; div.innerText = msg; chatMessages.appendChild(div); chatMessages.scrollTop = chatMessages.scrollHeight; });
+    </script>
+</body>
+</html>
